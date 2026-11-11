@@ -2,6 +2,11 @@ using TradingPlatform.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using TradingPlatform.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
+using TradingPlatform.Application.Interfaces;
+using TradingPlatform.Infrastructure.PriceFeed;
+using TradingPlatform.Web.Hubs;
+using TradingPlatform.Web.RealTime;
+using StackExchange.Redis;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,20 +23,27 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     options.Password.RequiredLength = 8;
     options.Password.RequireNonAlphanumeric = true;
     options.Password.RequireUppercase = true;
-})
+})  
     .AddEntityFrameworkStores<TradingPlatformDbContext>()
     .AddDefaultTokenProviders();
+
+builder.Services.AddSingleton<IPriceFeed, SimulatedPriceFeed>();
+builder.Services.AddScoped<IPriceBroadcaster, SignalRPriceBroadcaster>();
+builder.Services.AddHostedService<PriceIngestionHostedService>();
+
+builder.Services.AddSignalR();
+
+builder.Services.AddSingleton<IConnectionMultiplexer>(
+    ConnectionMultiplexer.Connect("localhost:6379"));
+
+builder.Services.AddSingleton<IConnectionMultiplexer>(
+    ConnectionMultiplexer.Connect(builder.Configuration.GetConnectionString("Redis")!));
 
 var app = builder.Build(); // Build the application after the registration of services 
 
 using(var scope = app.Services.CreateScope())
 {
     await SeedRolesAsync(scope.ServiceProvider);
-
-
-
-
-
 }
 
 // Configure the HTTP request pipeline.
@@ -48,6 +60,7 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapHub<PriceHub>("/hubs/prices");
 
 app.MapStaticAssets();
 
