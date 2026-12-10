@@ -6,4 +6,7 @@
     <Project Path="src/TradingPlatform.Infrastructure/TradingPlatform.Infrastructure.csproj" />
     <Project Path="src/TradingPlatform.Web/TradingPlatform.Web.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TradingPlatform.Infrastructure.Tests/TradingPlatform.Infrastructure.Tests.csproj" />
+  </Folder>
 </Solution>
